@@ -9,6 +9,7 @@ const _frameHeight = 1920.0;
 
 FaceFrame _frame({
   double brightness = 0.5,
+  double? faceBrightness,
   double sharpness = 100.0,
   double bboxWidth = 300.0,
   double bboxHeight = 400.0,
@@ -26,7 +27,11 @@ FaceFrame _frame({
     poseAngles: PoseAngles(pitch: 0, yaw: 0, roll: 0),
     blendshapes: {},
     landmarks: null,
-    quality: ImageQualityMetrics(brightness: brightness, sharpness: sharpness),
+    quality: ImageQualityMetrics(
+      brightness: brightness,
+      faceBrightness: faceBrightness,
+      sharpness: sharpness,
+    ),
   );
 }
 
@@ -116,6 +121,42 @@ void main() {
       // Same category fires again after reset
       recognizer.addFaceFrame(_frame(bboxWidth: 650, bboxHeight: 650));
       expect(distanceEvents, hasLength(2));
+    });
+  });
+
+  group('QualityGateRecognizer brightnessSource', () {
+    List<QualityDetails> run(BrightnessSource source, FaceFrame frame) {
+      final events = <QualityDetails>[];
+      QualityGateRecognizer(
+        configuration: FaceGestureConfiguration(brightnessSource: source),
+        frameWidth: _frameWidth,
+        frameHeight: _frameHeight,
+        onQualityChanged: events.add,
+        onDistanceChanged: (_) {},
+      ).addFaceFrame(frame);
+      return events;
+    }
+
+    test('frame (default) evaluates the frame brightness', () {
+      final e = run(
+        BrightnessSource.frame,
+        _frame(brightness: 0.15, faceBrightness: 0.55),
+      );
+      expect(e.single.isSufficientForCapture, isFalse);
+    });
+
+    test('face evaluates the face brightness', () {
+      final e = run(
+        BrightnessSource.face,
+        _frame(brightness: 0.15, faceBrightness: 0.55),
+      );
+      expect(e.single.isSufficientForCapture, isTrue);
+      expect(e.single.metrics.faceBrightness, 0.55);
+    });
+
+    test('face falls back to the frame brightness without a face value', () {
+      final e = run(BrightnessSource.face, _frame(brightness: 0.15));
+      expect(e.single.isSufficientForCapture, isFalse);
     });
   });
 }

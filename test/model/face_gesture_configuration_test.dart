@@ -3,6 +3,15 @@ import 'package:face_gesture_detector/face_gesture_detector.dart';
 
 void main() {
   group('FaceGestureConfiguration', () {
+    test('brightnessSource defaults to frame (previous behaviour)', () {
+      expect(FaceGestureConfiguration().brightnessSource, BrightnessSource.frame);
+      expect(
+        FaceGestureConfiguration(brightnessSource: BrightnessSource.face)
+            .brightnessSource,
+        BrightnessSource.face,
+      );
+    });
+
     test('default constructor has calibrated values', () {
       final config = FaceGestureConfiguration();
 

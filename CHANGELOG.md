@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format loosely follows [Keep a Changelog](https://keepachangelog.com/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## 0.4.0
+
+### Added
+- `ImageQualityMetrics.faceBrightness` (`double?`, 0..1): mean luma inside the face box, measured on the same region as `sharpness`; `null` when there is no face. `brightness` (whole frame) is unchanged.
+- `FaceGestureConfiguration.brightnessSource` (`BrightnessSource.frame | face`, default `frame`): selects which brightness `CaptureReadyRecognizer` and `QualityGateRecognizer` compare against `captureMinBrightness` / `captureMaxBrightness`. With `face` they fall back to the frame brightness when `faceBrightness` is `null`. Recommended for identity capture: a well lit face on a dark frame (or the reverse) was being judged by the frame mean.
+- Android: `QualityMetrics.regionBrightness` (clamps the region to the frame; `null` for an empty region or truncated plane) and the native `quality.faceBrightness` entry.
+
 ## 0.3.1
 
 ### Fixed

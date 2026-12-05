@@ -43,9 +43,13 @@ class QualityGateRecognizer extends FaceGestureRecognizer {
     if (!_hasEmittedQuality || true) {
       // Quality is always reported so the app can track real-time metrics.
       _hasEmittedQuality = true;
+      final brightness =
+          configuration.brightnessSource == BrightnessSource.face
+          ? frame.quality.faceBrightness ?? frame.quality.brightness
+          : frame.quality.brightness;
       final isSufficient =
-          frame.quality.brightness >= configuration.captureMinBrightness &&
-          frame.quality.brightness <= configuration.captureMaxBrightness &&
+          brightness >= configuration.captureMinBrightness &&
+          brightness <= configuration.captureMaxBrightness &&
           frame.quality.sharpness >= configuration.captureMinSharpness;
       onQualityChanged(
         QualityDetails(

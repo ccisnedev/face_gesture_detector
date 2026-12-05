@@ -1,3 +1,13 @@
+/// Region the capture gates measure brightness on.
+enum BrightnessSource {
+  /// Mean luma of the whole camera frame (`ImageQualityMetrics.brightness`).
+  frame,
+
+  /// Mean luma inside the face box (`ImageQualityMetrics.faceBrightness`).
+  /// Falls back to the frame brightness when the face value is unavailable.
+  face,
+}
+
 /// Threshold and behavior configuration for the face gesture detector.
 ///
 /// Default values are calibrated for standard liveness flows based on
@@ -67,10 +77,18 @@ class FaceGestureConfiguration {
   /// [minDistanceRatio]..[maxDistanceRatio].
   final bool captureRequireOptimalDistance;
 
-  /// Minimum frame brightness (0..1) accepted for capture.
+  /// Which brightness the capture gates compare against
+  /// [captureMinBrightness] / [captureMaxBrightness]. Defaults to
+  /// [BrightnessSource.frame] (the previous behaviour). Use
+  /// [BrightnessSource.face] for identity capture.
+  final BrightnessSource brightnessSource;
+
+  /// Minimum brightness (0..1) accepted for capture, measured per
+  /// [brightnessSource].
   final double captureMinBrightness;
 
-  /// Maximum frame brightness (0..1) accepted for capture.
+  /// Maximum brightness (0..1) accepted for capture, measured per
+  /// [brightnessSource].
   final double captureMaxBrightness;
 
   /// Minimum Laplacian-variance sharpness of the face region accepted for
@@ -110,6 +128,7 @@ class FaceGestureConfiguration {
     this.captureMaxYaw = 15.0,
     this.captureMaxPitch = 15.0,
     this.captureRequireOptimalDistance = true,
+    this.brightnessSource = BrightnessSource.frame,
     this.captureMinBrightness = 0.25,
     this.captureMaxBrightness = 0.80,
     this.captureMinSharpness = 60.0,

@@ -71,6 +71,7 @@ class FaceFrame {
       landmarks: rawLandmarks != null ? _parseLandmarks(rawLandmarks) : null,
       quality: ImageQualityMetrics(
         brightness: (qualityMap['brightness'] as num).toDouble(),
+        faceBrightness: (qualityMap['faceBrightness'] as num?)?.toDouble(),
         sharpness: (qualityMap['sharpness'] as num).toDouble(),
       ),
       frameWidth: (map['frameWidth'] as num?)?.toInt() ?? 0,
