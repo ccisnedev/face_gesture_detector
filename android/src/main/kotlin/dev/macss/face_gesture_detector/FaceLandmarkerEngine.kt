@@ -124,16 +124,27 @@ class FaceLandmarkerEngine(
         synchronized(pendingLock) { pendingLuma.remove(timestampMs) }
 
     /**
-     * Brightness of the whole frame and sharpness of [region] (face box in
-     * frame pixels, or the centre when null). Returns null when the frame
+     * Brightness of the whole frame, brightness and sharpness of [region]
+     * (face box in frame pixels; the centre for sharpness when null, and no
+     * face brightness). Returns null when the frame
      * bytes are not available (legacy [detectAsync] overload).
      */
-    private fun computeQuality(luma: LumaPlane?, region: PixelRect?): Pair<Double, Double>? {
+    private fun computeQuality(luma: LumaPlane?, region: PixelRect?): FrameQuality? {
         if (luma == null) return null
         val brightness = QualityMetrics.brightness(luma.bytes, luma.width, luma.height)
+        val faceBrightness = region?.let {
+            QualityMetrics.regionBrightness(luma.bytes, luma.width, luma.height, it)
+        }
         val sharpness = QualityMetrics.sharpness(luma.bytes, luma.width, luma.height, region)
-        return brightness to sharpness
+        return FrameQuality(brightness, faceBrightness, sharpness)
     }
+
+    /** [faceBrightness] is null when there is no face box. */
+    private data class FrameQuality(
+        val brightness: Double,
+        val faceBrightness: Double?,
+        val sharpness: Double,
+    )
 
     /**
      * Converts a MediaPipe [FaceLandmarkerResult] into the map format
@@ -176,8 +187,9 @@ class FaceLandmarkerEngine(
             "blendshapes" to emptyMap<String, Double>(),
             "landmarks" to null,
             "quality" to mapOf(
-                "brightness" to (quality?.first ?: 0.0),
-                "sharpness" to (quality?.second ?: 0.0),
+                "brightness" to (quality?.brightness ?: 0.0),
+                "faceBrightness" to quality?.faceBrightness,
+                "sharpness" to (quality?.sharpness ?: 0.0),
             ),
         )
     }
@@ -250,7 +262,8 @@ class FaceLandmarkerEngine(
         // minFaceDetectionConfidence threshold, so we report 1.0.
         val faceConfidence = 1.0
 
-        // Brightness over the whole frame, sharpness inside the face box.
+        // Frame brightness over the whole frame; face brightness and
+        // sharpness inside the face box.
         val faceRegion = PixelRect(
             minX.toInt(), minY.toInt(),
             (maxX - minX).toInt().coerceAtLeast(1),
@@ -278,8 +291,9 @@ class FaceLandmarkerEngine(
             "blendshapes" to blendshapeMap,
             "landmarks" to landmarkList,
             "quality" to mapOf(
-                "brightness" to (quality?.first ?: 0.0),
-                "sharpness" to (quality?.second ?: 0.0),
+                "brightness" to (quality?.brightness ?: 0.0),
+                "faceBrightness" to quality?.faceBrightness,
+                "sharpness" to (quality?.sharpness ?: 0.0),
             ),
         )
     }

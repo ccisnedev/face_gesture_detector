@@ -8,7 +8,7 @@ A Flutter widget that translates camera frames and MediaPipe facial landmarks in
 - **Temporal logic** — Sustained-duration thresholds, cycle detection, state-transition filtering
 - **FaceGestureDetectorController** — Imperative pause / resume / reset / **capturePhoto**
 - **Photo capture** — Full-resolution `takePicture()` post-processed natively: EXIF orientation, face crop, downscale, JPEG, quality metrics
-- **Real quality metrics** — Brightness (Y plane) and sharpness (Laplacian variance of the face region) measured natively per frame
+- **Real quality metrics** — Frame brightness (Y plane), face brightness (Y plane inside the face box) and sharpness (Laplacian variance of the face region) measured natively per frame
 - **Configurable** — All thresholds, durations and capture gates via `FaceGestureConfiguration`
 - **Native Android** — MediaPipe Face Landmarker (0.10.26.1, 16 KB page-size compliant) with GPU delegate, single-slot backpressure, Euler angle extraction
 
@@ -84,6 +84,7 @@ FaceGestureDetector(
   configuration: FaceGestureConfiguration(
     captureMaxYaw: 15,
     captureMinSharpness: 60,
+    brightnessSource: BrightnessSource.face, // judge the face, not the frame
     captureSustainedDuration: Duration(milliseconds: 600),
   ),
   cameraController: cameraController,
@@ -108,6 +109,17 @@ FaceGestureDetector(
 ```
 
 Notes:
+
+- **Brightness: frame vs face.** `quality.brightness` is the mean luma of the
+  whole frame; `quality.faceBrightness` is the mean luma inside the face box
+  (the same region sharpness uses), `null` when there is no face. A lit face
+  against a dark background (or a dark face against a window) is judged
+  wrongly by the frame value, so for identity capture set
+  `brightnessSource: BrightnessSource.face`. The capture gates and
+  `QualityDetails.isSufficientForCapture` then compare `faceBrightness`
+  against `captureMinBrightness` / `captureMaxBrightness` (falling back to
+  the frame value when it is missing). The default is
+  `BrightnessSource.frame`, the previous behaviour.
 
 - **Resolution.** With `camera_android_camerax` the still image from
   `takePicture()` uses the same `ResolutionPreset` as the preview and the

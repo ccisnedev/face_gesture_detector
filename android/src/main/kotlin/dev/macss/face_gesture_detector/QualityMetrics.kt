@@ -59,6 +59,38 @@ object QualityMetrics {
     }
 
     /**
+     * Mean luminance inside [region], subsampled by [step], normalized to
+     * 0..1. The region is clamped to the plane. Returns null for an empty or
+     * fully out-of-frame region, or a truncated plane, so callers can tell
+     * "no measurement" from "black".
+     */
+    fun regionBrightness(
+        luma: ByteArray,
+        width: Int,
+        height: Int,
+        region: PixelRect,
+        step: Int = DEFAULT_BRIGHTNESS_STEP,
+    ): Double? {
+        if (width <= 0 || height <= 0 || luma.size < width * height) return null
+        val r = clampRegion(region, width, height) ?: return null
+        val s = max(1, step)
+        var sum = 0L
+        var count = 0L
+        var y = r.top
+        while (y < r.bottom) {
+            val row = y * width
+            var x = r.left
+            while (x < r.right) {
+                sum += luma[row + x].toInt() and 0xFF
+                count++
+                x += s
+            }
+            y += s
+        }
+        return if (count == 0L) null else sum.toDouble() / (count * 255.0)
+    }
+
+    /**
      * Variance of the Laplacian over [region] (defaults to the central 50 %
      * of the plane). Higher values mean more high-frequency detail, i.e. a
      * sharper image; a flat or heavily blurred region tends towards 0.

@@ -155,4 +155,39 @@ void main() {
       });
     });
   });
+
+    group('FaceFrame.fromMap faceBrightness', () {
+      Map<String, dynamic> base(Map<String, dynamic> quality) => {
+        'timestamp': 0,
+        'isFaceDetected': true,
+        'faceConfidence': 1.0,
+        'faceBoundingBox': {'left': 0.0, 'top': 0.0, 'width': 1.0, 'height': 1.0},
+        'poseAngles': {'pitch': 0.0, 'yaw': 0.0, 'roll': 0.0},
+        'blendshapes': <String, dynamic>{},
+        'quality': quality,
+      };
+
+      test('parses faceBrightness when the native side reports it', () {
+        final frame = FaceFrame.fromMap(
+          base({'brightness': 0.2, 'faceBrightness': 0.6, 'sharpness': 90.0}),
+        );
+        expect(frame.quality.brightness, 0.2);
+        expect(frame.quality.faceBrightness, 0.6);
+      });
+
+      test('faceBrightness is null when absent or null', () {
+        expect(
+          FaceFrame.fromMap(base({'brightness': 0.2, 'sharpness': 90.0}))
+              .quality
+              .faceBrightness,
+          isNull,
+        );
+        expect(
+          FaceFrame.fromMap(
+            base({'brightness': 0.2, 'faceBrightness': null, 'sharpness': 90.0}),
+          ).quality.faceBrightness,
+          isNull,
+        );
+      });
+    });
 }

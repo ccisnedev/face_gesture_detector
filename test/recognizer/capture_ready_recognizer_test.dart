@@ -13,6 +13,7 @@ FaceFrame _frame({
   int frameWidth = 640,
   int frameHeight = 480,
   double brightness = 0.5,
+  double? faceBrightness,
   double sharpness = 200.0,
   double blinkLeft = 0.05,
   double blinkRight = 0.05,
@@ -31,7 +32,11 @@ FaceFrame _frame({
       FaceBlendshape.jawOpen: jawOpen,
     },
     landmarks: null,
-    quality: ImageQualityMetrics(brightness: brightness, sharpness: sharpness),
+    quality: ImageQualityMetrics(
+      brightness: brightness,
+      faceBrightness: faceBrightness,
+      sharpness: sharpness,
+    ),
     frameWidth: frameWidth,
     frameHeight: frameHeight,
   );
@@ -254,6 +259,46 @@ void main() {
 
       recognizer.addFaceFrame(_frame(timestamp: Duration(milliseconds: 1200)));
       expect(ready, hasLength(1));
+    });
+  });
+
+  group('CaptureReadyRecognizer brightnessSource', () {
+    CaptureReadyRecognizer build(BrightnessSource source) =>
+        CaptureReadyRecognizer(
+          configuration: FaceGestureConfiguration(brightnessSource: source),
+          onCaptureReady: (_) {},
+          onCaptureBlocked: (_) {},
+        );
+
+    test('frame (default) ignores the face brightness', () {
+      final r = build(BrightnessSource.frame);
+      // Dark frame, well lit face: still blocked, as before.
+      expect(r.evaluate(_frame(brightness: 0.15, faceBrightness: 0.55)), [
+        CaptureBlockReason.tooDark,
+      ]);
+      // Bright frame, dark face: passes, as before.
+      expect(r.evaluate(_frame(brightness: 0.5, faceBrightness: 0.1)), isEmpty);
+    });
+
+    test('face uses the face brightness: well lit face on a dark frame passes', () {
+      final r = build(BrightnessSource.face);
+      expect(r.evaluate(_frame(brightness: 0.15, faceBrightness: 0.55)), isEmpty);
+    });
+
+    test('face blocks a dark face on a bright frame', () {
+      final r = build(BrightnessSource.face);
+      expect(r.evaluate(_frame(brightness: 0.5, faceBrightness: 0.1)), [
+        CaptureBlockReason.tooDark,
+      ]);
+      expect(r.evaluate(_frame(brightness: 0.5, faceBrightness: 0.9)), [
+        CaptureBlockReason.tooBright,
+      ]);
+    });
+
+    test('face falls back to the frame brightness when there is no face value', () {
+      final r = build(BrightnessSource.face);
+      expect(r.evaluate(_frame(brightness: 0.15)), [CaptureBlockReason.tooDark]);
+      expect(r.evaluate(_frame(brightness: 0.5)), isEmpty);
     });
   });
 }

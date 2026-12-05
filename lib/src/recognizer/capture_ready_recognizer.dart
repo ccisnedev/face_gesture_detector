@@ -111,13 +111,18 @@ class CaptureReadyRecognizer extends FaceGestureRecognizer {
   }
 
   void _addBrightnessReasons(FaceFrame frame, List<CaptureBlockReason> out) {
-    final b = frame.quality.brightness;
+    final b = _brightness(frame);
     if (b < configuration.captureMinBrightness) {
       out.add(CaptureBlockReason.tooDark);
     } else if (b > configuration.captureMaxBrightness) {
       out.add(CaptureBlockReason.tooBright);
     }
   }
+
+  double _brightness(FaceFrame frame) =>
+      configuration.brightnessSource == BrightnessSource.face
+      ? frame.quality.faceBrightness ?? frame.quality.brightness
+      : frame.quality.brightness;
 
   /// Face area over frame area, or `null` when the frame size is unknown.
   double? _boundingBoxRatio(FaceFrame frame) {

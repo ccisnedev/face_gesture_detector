@@ -64,6 +64,69 @@ class QualityMetricsTest {
         assertEquals(0.0, QualityMetrics.brightness(ByteArray(10), 64, 48), 1e-9)
     }
 
+
+    // ── brightness over a region ────────────────────────────────
+
+    /** [width]x[height] plane of [bg] with a [rect] filled with [fg]. */
+    private fun withRect(width: Int, height: Int, bg: Int, fg: Int, rect: PixelRect): ByteArray {
+        val out = flat(width, height, bg)
+        for (y in rect.top until rect.bottom) {
+            for (x in rect.left until rect.right) out[y * width + x] = fg.toByte()
+        }
+        return out
+    }
+
+    @Test
+    fun `regionBrightness of a bright face on a dark frame is high while frame brightness is low`() {
+        val face = PixelRect(200, 100, 200, 240)
+        val plane = withRect(640, 480, 10, 200, face)
+        assertEquals(200 / 255.0, QualityMetrics.regionBrightness(plane, 640, 480, face, step = 1)!!, 1e-9)
+        assertTrue(QualityMetrics.brightness(plane, 640, 480, step = 1) < 0.25)
+    }
+
+    @Test
+    fun `regionBrightness of a dark face on a bright frame is low while frame brightness is high`() {
+        val face = PixelRect(200, 100, 200, 240)
+        val plane = withRect(640, 480, 240, 20, face)
+        assertEquals(20 / 255.0, QualityMetrics.regionBrightness(plane, 640, 480, face, step = 1)!!, 1e-9)
+        assertTrue(QualityMetrics.brightness(plane, 640, 480, step = 1) > 0.80)
+    }
+
+    @Test
+    fun `regionBrightness clamps the region to the frame`() {
+        // Right half white; the region overflows the frame on the right and top.
+        val plane = withRect(64, 48, 0, 255, PixelRect(32, 0, 32, 48))
+        val value = QualityMetrics.regionBrightness(plane, 64, 48, PixelRect(32, -10, 100, 100), step = 1)
+        assertEquals(1.0, value!!, 1e-9)
+    }
+
+    @Test
+    fun `regionBrightness is null for a region outside the frame or an empty one`() {
+        val plane = flat(64, 48, 128)
+        assertNull(QualityMetrics.regionBrightness(plane, 64, 48, PixelRect(100, 100, 10, 10)))
+        assertNull(QualityMetrics.regionBrightness(plane, 64, 48, PixelRect(5, 5, 0, 0)))
+    }
+
+    @Test
+    fun `regionBrightness is null for a truncated plane`() {
+        assertNull(QualityMetrics.regionBrightness(ByteArray(10), 64, 48, PixelRect(0, 0, 8, 8)))
+    }
+
+    @Test
+    fun `regionBrightness subsampling matches full sampling on uniform data`() {
+        val plane = flat(640, 480, 90)
+        val face = PixelRect(100, 80, 300, 300)
+        val full = QualityMetrics.regionBrightness(plane, 640, 480, face, step = 1)!!
+        val sub = QualityMetrics.regionBrightness(plane, 640, 480, face, step = 4)!!
+        assertEquals(full, sub, 1e-9)
+    }
+
+    @Test
+    fun `regionBrightness never returns null for a tiny region that fits the frame`() {
+        val plane = flat(64, 48, 255)
+        assertEquals(1.0, QualityMetrics.regionBrightness(plane, 64, 48, PixelRect(3, 3, 1, 1))!!, 1e-9)
+    }
+
     // ── sharpness ───────────────────────────────────────────────
 
     @Test
