@@ -4,9 +4,7 @@ All notable changes to this project will be documented in this file.
 The format loosely follows [Keep a Changelog](https://keepachangelog.com/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
-## Unreleased
-
-Proposed version: 0.4.0 (minor: new field and option, defaults unchanged).
+## 0.4.0
 
 ### Added
 - `ImageQualityMetrics.faceBrightness` (`double?`, 0..1): mean luma inside the face box, measured on the same region as `sharpness`; `null` when there is no face. `brightness` (whole frame) is unchanged.
